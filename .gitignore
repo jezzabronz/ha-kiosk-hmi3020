@@ -1,0 +1,14 @@
+# Your own site settings (addresses)
+kiosk-site.conf
+
+# Home Assistant tokens
+*token*.txt
+
+# Built and downloaded images
+*.img
+*.img.xz
+*.zip
+
+# Logs copied off a panel
+install-kiosk.log
+kiosk.log*

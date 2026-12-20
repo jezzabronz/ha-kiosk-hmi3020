@@ -1,0 +1,26 @@
+# kiosk-site.conf - your site's settings for install-kiosk.sh
+#
+# Copy this file to kiosk-site.conf (next to install-kiosk.sh and
+# build-kiosk-image.sh) and change the values to suit your network.
+# kiosk-site.conf is in .gitignore, so your addresses stay out of the repo.
+#
+# These values are used to create /etc/ha-kiosk.conf the first time
+# install-kiosk.sh runs on a panel. After that, edit /etc/ha-kiosk.conf on
+# the panel itself.
+
+# Home Assistant dashboard the panels open. ?wp_enabled=true switches on the
+# WallPanel screensaver for these panels only.
+HA_URL="http://homeassistant.local:8123/lovelace/0?wp_enabled=true"
+
+# Kiosk network. Panel N is named <KIOSK_NAME_PREFIX>N and takes the static
+# address <KIOSK_NET_PREFIX>.<KIOSK_FIRST_HOST + N - 1>.
+# Keep your DHCP pool clear of the panel addresses.
+#
+# Example: a /29 with the router on .1, panels on .2-.4, DHCP on .5-.6
+KIOSK_NAME_PREFIX="Kiosk"
+KIOSK_NET_PREFIX="192.168.50"
+KIOSK_FIRST_HOST="2"
+KIOSK_COUNT="3"
+KIOSK_CIDR="29"
+KIOSK_GATEWAY="192.168.50.1"
+KIOSK_DNS="192.168.50.1"
