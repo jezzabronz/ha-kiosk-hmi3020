@@ -7,8 +7,9 @@
 #                 also handles Trixie.
 # Result: a panel that boots straight into Chromium showing Home Assistant,
 #         beeps on touch, dims the backlight when idle, follows a display
-#         toggle in Home Assistant, and on its first boot on the kiosk
-#         network gives itself a name and a static address.
+#         toggle and reload/reboot buttons in Home Assistant, and on its
+#         first boot on the kiosk network gives itself a name and a static
+#         address.
 #
 # Run "sudo ./install-kiosk.sh --help" for options.
 #
@@ -90,6 +91,15 @@ Home Assistant display switch (off until a token is set):
   - Put a long-lived access token (your Home Assistant profile > Security)
     in HA_TOKEN in /etc/ha-kiosk.conf, or in kiosk-ha-token.txt on the boot
     partition before running this script.
+
+Home Assistant reload and reboot buttons (need the same token):
+  Pressing input_button.<panel name>_reload reloads the dashboard page;
+  pressing input_button.<panel name>_reboot restarts the panel.
+  - Create them in Home Assistant: Settings > Devices & services > Helpers >
+    Create helper > Button, named "Kiosk1 reload", "Kiosk1 reboot" and so on.
+  - Only presses made while the panel is connected count. A press made while
+    the panel is off or cannot reach Home Assistant is ignored, and so is a
+    reboot press in the first 2 minutes after the panel starts.
 
 First-boot naming and addressing (on by default):
   On its next boot on the kiosk network, the panel checks the panel
@@ -341,6 +351,20 @@ EOF
     echo "Added the Home Assistant display switch settings."
 fi
 grep -q '^HA_TOKEN=' "$CONF" || set_setting HA_TOKEN ""
+if ! grep -q '^REBOOT_ENTITY=' "$CONF"; then
+    cat >> "$CONF" << 'EOF'
+
+# Home Assistant buttons (input_button helpers; need HA_TOKEN). Pressing the
+# button in Home Assistant makes this panel act. Empty = that button is off.
+# {hostname} is replaced by this panel's name in lower case.
+# RELOAD_ENTITY: reload the dashboard page (as Ctrl+Shift+R would).
+# REBOOT_ENTITY: restart the panel. Ignored in the first 2 minutes after a
+#   start, so a fault can never make the panel restart over and over.
+RELOAD_ENTITY="input_button.{hostname}_reload"
+REBOOT_ENTITY="input_button.{hostname}_reboot"
+EOF
+    echo "Added the Home Assistant reload and reboot button settings."
+fi
 
 if [ -f "$TOKEN_FILE" ]; then
     token="$(tr -d ' \t\r\n' < "$TOKEN_FILE")"
@@ -419,6 +443,8 @@ def load_settings():
         'HA_URL': 'http://homeassistant.local:8123/',
         'HA_TOKEN': '',
         'DISPLAY_ENTITY': 'input_boolean.{hostname}_display',
+        'RELOAD_ENTITY': 'input_button.{hostname}_reload',
+        'REBOOT_ENTITY': 'input_button.{hostname}_reboot',
     }
     try:
         with open(CONF) as f:
@@ -461,6 +487,9 @@ SPEAKER_DAC_LEVEL = SETTINGS['SPEAKER_DAC_LEVEL']
 HA_URL = SETTINGS['HA_URL'].strip()
 HA_TOKEN = SETTINGS['HA_TOKEN'].strip()
 DISPLAY_ENTITY = SETTINGS['DISPLAY_ENTITY'].strip()
+RELOAD_ENTITY = SETTINGS['RELOAD_ENTITY'].strip()
+REBOOT_ENTITY = SETTINGS['REBOOT_ENTITY'].strip()
+REBOOT_MIN_UPTIME = 120     # seconds after a start before a reboot press counts
 
 
 class Backlight:
@@ -634,13 +663,88 @@ def make_sounder():
     return Buzzer(BUZZER_PIN)
 
 
-class HADisplaySwitch:
-    """Keeps a Home Assistant toggle and this panel's screen in step.
+def run_x_keys(names):
+    """Press and release a key combination on the kiosk screen, as a keyboard
+    would. Returns an error message, or None on success."""
+    try:
+        from Xlib import X, XK, display as xdisplay
+        from Xlib.ext import xtest
+    except ImportError:
+        return "python3-xlib is not installed"
+    try:
+        # The kiosk session lets every program of this user reach the screen
+        # (startx.sh runs xhost for it), so no access key is needed
+        d = xdisplay.Display(':0')
+    except Exception as e:
+        return f"cannot reach the screen ({e}); is the kiosk session running?"
+    try:
+        codes = [d.keysym_to_keycode(XK.string_to_keysym(n)) for n in names]
+        if 0 in codes:
+            return f"the screen has no key for one of {names}"
+        for code in codes:
+            xtest.fake_input(d, X.KeyPress, code)
+        for code in reversed(codes):
+            xtest.fake_input(d, X.KeyRelease, code)
+        d.sync()
+        return None
+    except Exception as e:
+        return str(e) or type(e).__name__
+    finally:
+        try:
+            d.close()
+        except Exception:
+            pass
 
-    Turning the toggle on in Home Assistant wakes the screen as a touch does;
-    turning it off dims it. The panel turns the toggle on when it is touched
-    and off when it dims by itself, so Home Assistant always shows whether
-    the screen is lit.
+
+def reload_page():
+    """Reload the dashboard, skipping the browser's cache (Ctrl+Shift+R)."""
+    error = run_x_keys(['Control_L', 'Shift_L', 'r'])
+    if error:
+        log(f"Reload failed: {error}")
+    else:
+        log("Reloaded the dashboard")
+
+
+def uptime():
+    try:
+        with open('/proc/uptime') as f:
+            return float(f.read().split()[0])
+    except (OSError, ValueError, IndexError):
+        return 0.0
+
+
+def reboot_panel():
+    up = uptime()
+    if up < REBOOT_MIN_UPTIME:
+        log(f"Reboot press ignored: the panel started only {up:.0f} s ago "
+            f"(presses count after {REBOOT_MIN_UPTIME} s)")
+        return
+    log("Rebooting")
+    try:
+        result = subprocess.run(['sudo', '-n', '/usr/bin/systemctl', 'reboot'],
+                                capture_output=True, text=True, timeout=30)
+    except Exception as e:
+        log(f"Reboot failed: {e}")
+        return
+    if result.returncode != 0:
+        log(f"Reboot failed: {(result.stderr or result.stdout).strip() or result.returncode}. "
+            f"Rerun install-kiosk.sh to restore the reboot permission.")
+
+
+class HAConnection:
+    """This panel's link to Home Assistant.
+
+    Display toggle: turning the toggle on in Home Assistant wakes the screen
+    as a touch does; turning it off dims it. The panel turns the toggle on
+    when it is touched and off when it dims by itself, so Home Assistant
+    always shows whether the screen is lit.
+
+    Buttons: pressing one of this panel's buttons (input_button helpers) in
+    Home Assistant runs its action here, such as reloading the dashboard or
+    restarting the panel. Only presses made while the panel is connected
+    count. A button's state when the panel connects is only remembered, never
+    acted on, so a press made while the panel was off or unreachable can
+    never restart it, let alone over and over.
 
     The panel connects out to Home Assistant's websocket API (the same
     address as the dashboard) and reconnects by itself. While Home Assistant
@@ -648,17 +752,21 @@ class HADisplaySwitch:
     """
     PING_EVERY = 25         # seconds between keep-alive pings
     SILENCE_LIMIT = 70      # seconds without any message = connection is dead
+    NOT_A_PRESS = ('unknown', 'unavailable')
 
-    def __init__(self, ha_url, token, entity_pattern, on_remote):
+    def __init__(self, ha_url, token, display_pattern, on_remote, buttons):
         import websocket    # python3-websocket; ImportError if missing
         self.websocket = websocket
         parts = urllib.parse.urlsplit(ha_url)
         scheme = 'wss' if parts.scheme == 'https' else 'ws'
         self.ws_url = f"{scheme}://{parts.netloc}/api/websocket"
         self.token = token
-        self.entity_pattern = entity_pattern
+        self.display_pattern = display_pattern     # None = no display toggle
         self.on_remote = on_remote
-        self.entity = None
+        self.button_patterns = buttons  # [(setting name, pattern, action)]
+        self.entity = None              # the display toggle in use
+        self.buttons = {}               # entity -> (setting name, action)
+        self.last_press = {}            # entity -> time of its last press
         self.ws = None
         self.send_lock = threading.Lock()
         self.state_lock = threading.Lock()
@@ -669,12 +777,17 @@ class HADisplaySwitch:
         threading.Thread(target=self._connect_loop, daemon=True).start()
         threading.Thread(target=self._send_loop, daemon=True).start()
 
-    def resolve_entity(self):
-        """The entity to follow, with {hostname} filled in (read at every
-        connect, as a panel can be renamed on its first boot)."""
+    @staticmethod
+    def resolve(pattern):
+        """An entity id with {hostname} filled in (read at every connect, as
+        a panel can be renamed on its first boot)."""
         host = socket.gethostname().split('.')[0].lower()
         host = re.sub(r'[^a-z0-9_]', '_', host)
-        return self.entity_pattern.replace('{hostname}', host).strip().lower()
+        return pattern.replace('{hostname}', host).strip().lower()
+
+    @staticmethod
+    def valid(entity):
+        return re.fullmatch(r'[a-z0-9_]+\.[a-z0-9_]+', entity) is not None
 
     def report(self, lit):
         """Tell Home Assistant whether the screen is lit. Never blocks."""
@@ -706,7 +819,7 @@ class HADisplaySwitch:
                 continue
             with self.state_lock:
                 lit = self.wanted
-                pending = lit is not None and lit != self.known
+                pending = self.entity is not None and lit is not None and lit != self.known
                 if pending:
                     self.known = lit
             try:
@@ -739,9 +852,24 @@ class HADisplaySwitch:
             delay = min(delay * 2, 60)
 
     def _session(self):
-        entity = self.resolve_entity()
-        if not re.fullmatch(r'[a-z0-9_]+\.[a-z0-9_]+', entity):
-            raise RuntimeError(f"DISPLAY_ENTITY {entity!r} is not a valid entity id")
+        entity = None
+        if self.display_pattern:
+            entity = self.resolve(self.display_pattern)
+            if not self.valid(entity):
+                raise RuntimeError(f"DISPLAY_ENTITY {entity!r} is not a valid entity id")
+        buttons = {}
+        for name, pattern, action in self.button_patterns:
+            button = self.resolve(pattern)
+            if not self.valid(button):
+                log(f"Home Assistant: {name} {button!r} is not a valid entity id; ignoring it")
+            elif button == entity or button in buttons:
+                log(f"Home Assistant: {name} {button!r} is already in use; ignoring it")
+            else:
+                buttons[button] = (name, action)
+        watched = ([entity] if entity else []) + list(buttons)
+        if not watched:
+            raise RuntimeError("nothing to follow (DISPLAY_ENTITY and the buttons are all off)")
+
         ws = self.websocket.create_connection(self.ws_url, timeout=10)
         try:
             msg = json.loads(ws.recv())
@@ -752,57 +880,97 @@ class HADisplaySwitch:
             if msg.get('type') != 'auth_ok':
                 raise RuntimeError("Home Assistant refused the token (check HA_TOKEN)")
             self.entity = entity
+            self.buttons = buttons
+            self.first_snapshot = True
             with self.state_lock:
                 self.known = None
-            sub_id = self._send(ws, {'type': 'subscribe_entities', 'entity_ids': [entity]})
+            sub_id = self._send(ws, {'type': 'subscribe_entities', 'entity_ids': watched})
             ws.settimeout(self.SILENCE_LIMIT)
             self.ws = ws
             self.connected_ok = True
-            log(f"Home Assistant: connected, following {entity}")
+            log(f"Home Assistant: connected, following {', '.join(watched)}")
             while True:
                 msg = json.loads(ws.recv())
                 if msg.get('type') == 'result' and not msg.get('success', True):
                     error = msg.get('error') or {}
                     log(f"Home Assistant: request refused: {error.get('message', error)}")
                 elif msg.get('type') == 'event' and msg.get('id') == sub_id:
-                    self._handle(msg.get('event') or {}, entity)
+                    self._handle(msg.get('event') or {})
         finally:
             self._drop(ws)
 
-    def _handle(self, event, entity):
+    def _handle(self, event):
+        entity = self.entity
         if 'a' in event:
-            # First message after subscribing: the toggle's current state
-            current = event['a'].get(entity)
-            if current is None:
-                log(f"Home Assistant: {entity} does not exist. Create it under "
-                    f"Settings > Devices & services > Helpers > Toggle.")
-                return
-            with self.state_lock:
-                self.known = current.get('s') == 'on'
-            self.kick.set()     # bring Home Assistant in line with the screen
-            return
-        change = (event.get('c') or {}).get(entity, {}).get('+', {})
-        if 's' not in change:
-            return              # an attribute change, not on/off
-        lit = change['s'] == 'on'
-        with self.state_lock:
-            if lit == self.known:
-                return          # our own change coming back
-            self.known = lit
-        log(f"Home Assistant turned {entity} {'on' if lit else 'off'}")
-        self.on_remote(lit)
+            # Current states: right after subscribing, and later for any
+            # watched entity that is created while connected
+            added = event['a']
+            if entity and entity in added:
+                with self.state_lock:
+                    self.known = added[entity].get('s') == 'on'
+                self.kick.set()     # bring Home Assistant in line with the screen
+            for button in self.buttons:
+                if button in added:
+                    # Remembered, never acted on: this is not a new press
+                    state = added[button].get('s')
+                    if state not in self.NOT_A_PRESS:
+                        self.last_press[button] = state
+            if self.first_snapshot:
+                self.first_snapshot = False
+                if entity and entity not in added:
+                    log(f"Home Assistant: {entity} does not exist. Create it under "
+                        f"Settings > Devices & services > Helpers > Toggle.")
+                for button in self.buttons:
+                    if button not in added:
+                        log(f"Home Assistant: {button} does not exist. Create it under "
+                            f"Settings > Devices & services > Helpers > Button.")
+
+        for changed, diff in (event.get('c') or {}).items():
+            state = (diff.get('+') or {}).get('s')
+            if state is None:
+                continue            # an attribute change, not a state change
+            if changed == entity:
+                lit = state == 'on'
+                with self.state_lock:
+                    if lit == self.known:
+                        continue    # our own change coming back
+                    self.known = lit
+                log(f"Home Assistant turned {entity} {'on' if lit else 'off'}")
+                if self.on_remote:
+                    self.on_remote(lit)
+            elif changed in self.buttons:
+                # A button's state is the time it was last pressed. Going
+                # unavailable and back (Home Assistant reloading its helpers)
+                # brings back the same time, which is not a press.
+                if state in self.NOT_A_PRESS or state == self.last_press.get(changed):
+                    continue
+                self.last_press[changed] = state
+                name, action = self.buttons[changed]
+                log(f"Home Assistant: {changed} pressed")
+                threading.Thread(target=action, daemon=True).start()
 
 
-def make_display_switch(on_remote):
+def make_ha_connection(on_remote):
+    """on_remote: called when Home Assistant switches the display toggle, or
+    None when this panel has no backlight to control."""
     if not HA_TOKEN:
-        log("Home Assistant display switch: off (no HA_TOKEN in settings)")
+        log("Home Assistant link: off (no HA_TOKEN in settings)")
+        return None
+    display = DISPLAY_ENTITY if on_remote else None
+    if on_remote is None and DISPLAY_ENTITY:
+        log("Home Assistant display switch: off (no backlight to control)")
+    buttons = [(name, pattern, action) for name, pattern, action in (
+        ('RELOAD_ENTITY', RELOAD_ENTITY, reload_page),
+        ('REBOOT_ENTITY', REBOOT_ENTITY, reboot_panel),
+    ) if pattern]
+    if not display and not buttons:
+        log("Home Assistant link: off (display switch and buttons all switched off)")
         return None
     try:
-        return HADisplaySwitch(HA_URL, HA_TOKEN, DISPLAY_ENTITY, on_remote)
+        return HAConnection(HA_URL, HA_TOKEN, display, on_remote, buttons)
     except ImportError:
-        log("Home Assistant display switch: off (python3-websocket is not installed)")
+        log("Home Assistant link: off (python3-websocket is not installed)")
         return None
-
 
 def find_touchscreen():
     for path in list_devices():
@@ -817,7 +985,7 @@ def main():
     backlight = Backlight()
     sounder = make_sounder()
     dim_timer = None
-    display_switch = None
+    ha = None
     state = threading.Lock()
     touching = False    # a finger is on the screen
     grabbed = False     # touches are being kept from the browser
@@ -863,7 +1031,7 @@ def main():
                     grabbed = False
         elif touching:
             # Someone is using the screen; keep it lit and say so
-            display_switch.report(True)
+            ha.report(True)
         else:
             go_idle()
 
@@ -873,10 +1041,9 @@ def main():
         log("Wake touch: " + ("wakes the screen only" if SWALLOW_WAKE_TOUCH
                               else "also reaches the page"))
 
-        if backlight.path:
-            display_switch = make_display_switch(remote_change)
-            if display_switch:
-                backlight.listeners.append(lambda dimmed: display_switch.report(not dimmed))
+        ha = make_ha_connection(remote_change if backlight.path else None)
+        if ha and backlight.path:
+            backlight.listeners.append(lambda dimmed: ha.report(not dimmed))
 
         backlight.set_dimmed(False)
         restart_dim_timer()
@@ -1077,7 +1244,7 @@ chmod 640 "${KIOSK_DIR}/touch_beep.py" "${KIOSK_DIR}/pointer_park.py"
 step "Installing the touch service"
 cat > /etc/systemd/system/ha-touch.service << EOF
 [Unit]
-Description=HA Kiosk Touch Monitor (beep, backlight dimming, HA display switch)
+Description=HA Kiosk Touch Monitor (beep, backlight dimming, HA display switch and buttons)
 
 [Service]
 Type=simple
@@ -1093,6 +1260,20 @@ Group=${KIOSK_USER}
 [Install]
 WantedBy=multi-user.target
 EOF
+
+# The reboot button in Home Assistant: the touch monitor runs as the kiosk
+# user, which may run this one command as root and nothing else
+SUDOERS_FILE="/etc/sudoers.d/ha-kiosk-reboot"
+cat > "$SUDOERS_FILE" << EOF
+# Managed by install-kiosk.sh. Lets the touch monitor restart the panel when
+# its reboot button is pressed in Home Assistant. Nothing else.
+${KIOSK_USER} ALL=(root) NOPASSWD: /usr/bin/systemctl reboot
+EOF
+chmod 440 "$SUDOERS_FILE"
+if command -v visudo >/dev/null 2>&1 && ! visudo -cqf "$SUDOERS_FILE"; then
+    rm -f "$SUDOERS_FILE"
+    echo "WARNING: could not set up the reboot permission; the reboot button will not work."
+fi
 
 # The Electron-era kiosk service competed with the tty1 auto-login for the
 # X server. Remove it if this unit was set up from the old guide.
@@ -1433,10 +1614,22 @@ monitor log shows which toggle it follows). Create a Toggle helper with that
 name in Home Assistant. To switch every panel at once, give each panel's
 toggle the same label and target that label in automations.
 EOF
+    if [ -n "${RELOAD_ENTITY:-}${REBOOT_ENTITY:-}" ]; then
+        cat << EOF
+
+Home Assistant buttons: create a Button helper for each in Home Assistant.
+EOF
+        if [ -n "${RELOAD_ENTITY:-}" ]; then
+            echo "  ${RELOAD_ENTITY//\{hostname\}/$host}  reloads the dashboard"
+        fi
+        if [ -n "${REBOOT_ENTITY:-}" ]; then
+            echo "  ${REBOOT_ENTITY//\{hostname\}/$host}  restarts the panel"
+        fi
+    fi
 else
     cat << EOF
 
-Home Assistant display switch: off. To use it, put a long-lived access token
+Home Assistant display switch and buttons: off. To use them, put a long-lived access token
 in HA_TOKEN in ${CONF} and run: sudo systemctl restart ha-touch.service
 EOF
 fi

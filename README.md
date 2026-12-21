@@ -10,6 +10,7 @@ Build one image on a Linux PC, flash it to every panel, power them on, and each 
 - **Touch sound** on every touch, from the built-in speaker or the on-board buzzer (GPIO 6).
 - **Backlight dimming** after 30 seconds idle; full brightness again on touch.
 - **Home Assistant display switch** (optional): each panel follows an `input_boolean` in Home Assistant, so automations can wake or dim a screen, and the toggle shows when someone is using a panel.
+- **Reload and reboot buttons** (optional): press a button in Home Assistant to reload a panel's dashboard or restart the panel.
 - **Self-assigned name and address**: on first boot each panel takes the first free address from a small range on the kiosk network as a static IP, and names itself `Kiosk1`, `Kiosk2`, … to match.
 - **Glances** API on port 61208 so Home Assistant's Glances integration can watch CPU, memory, disk and temperature.
 - Pointer parking, so Home Assistant's hover highlight doesn't stick on whatever you last tapped.
@@ -88,17 +89,40 @@ actions:
       label_id: kiosk_display
 ```
 
+## Reload and reboot buttons
+
+These use the same token and connection as the display switch. Create two Button helpers per panel (**Settings → Devices & services → Helpers → Create helper → Button**):
+
+| Helper name | Entity | What a press does |
+|---|---|---|
+| `Kiosk1 reload` | `input_button.kiosk1_reload` | Reloads the dashboard page, skipping the browser cache (Ctrl+Shift+R). Takes a few seconds. |
+| `Kiosk1 reboot` | `input_button.kiosk1_reboot` | Restarts the panel. Back on the dashboard in about a minute. |
+
+Give all the reload buttons one label and all the reboot buttons another, and one action can press every panel's button:
+
+```yaml
+actions:
+  - action: input_button.press
+    target:
+      label_id: kiosk_reload
+```
+
+- Only presses made while the panel is connected count. A press made while a panel is off or can't reach Home Assistant is ignored, not saved up for later.
+- A reboot press in the first 2 minutes after a panel starts is ignored, so nothing can keep a panel restarting.
+- The entity names are set by `RELOAD_ENTITY` and `REBOOT_ENTITY` in `/etc/ha-kiosk.conf`. Empty one to switch that button off.
+- A frozen panel can't hear the button. For that, cut its power with a smart plug or relay.
+
 ## Logs
 
 ```bash
-sudo journalctl -u ha-touch.service -f          # touch, sound, dimming, display switch
+sudo journalctl -u ha-touch.service -f          # touch, sound, dimming, display switch, buttons
 sudo journalctl -u ha-kiosk-identity -b         # name and address claim
 cat /home/hakiosk/ha-kiosk/kiosk.log            # browser session
 ```
 
 ## Security notes
 
-- The kiosk runs as `hakiosk`, which has no sudo.
+- The kiosk runs as `hakiosk`. Its only sudo right is `systemctl reboot`, for the reboot button (`/etc/sudoers.d/ha-kiosk-reboot`). Anyone who has the Home Assistant token, or who can sign in to Home Assistant as a user allowed to press the button, can restart the panels.
 - `/etc/ha-kiosk.conf` holds the Home Assistant token and is readable only by root and `hakiosk`. The token is never passed to the browser.
 - An image built with `--ha-token-file` contains the token: store it like a password.
 - Glances has no password; anything that can reach a panel on port 61208 can read its system stats. Use `--no-glances` if that matters on your network.
