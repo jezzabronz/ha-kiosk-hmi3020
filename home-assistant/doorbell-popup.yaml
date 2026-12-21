@@ -1,0 +1,52 @@
+# Bubble Card pop-up for the panels' main view. Opens when
+# input_boolean.doorbell_ringing turns on, only for the kiosk user.
+# Replace <KIOSK_USER_ID> with the kiosk user's id and the camera entity with yours.
+
+type: custom:bubble-card
+card_type: pop-up
+popup_mode: classic
+hash: '#Doorbell'
+show_header: true
+auto_close: '120000'
+trigger_close: false
+card_layout: large-2-rows
+margin: 1px
+width_desktop: 100%
+trigger:
+- condition: state
+  entity: input_boolean.doorbell_ringing
+  state: 'on'
+- condition: user
+  users:
+  - <KIOSK_USER_ID>
+cards:
+- type: picture-entity
+  entity: camera.doorbell_high_resolution_channel
+  camera_image: camera.doorbell_high_resolution_channel
+  camera_view: live
+  fit_mode: cover
+  show_state: true
+  show_name: true
+  show_entity_picture: false
+  card_mod:
+    style:
+      .: |-
+        ha-card { height: calc(100dvh - 110px) !important; overflow: hidden; }
+        hui-image { height: 100% !important; }
+      hui-image$: |-
+        #wrapper, .image-container, ha-camera-stream, img { height: 100% !important; width: 100% !important; padding-bottom: 0 !important; }
+        img { object-fit: cover !important; }
+      hui-image$ha-camera-stream$: 'img, video, ha-web-rtc-player, ha-hls-player { height: 100% !important; width: 100% !important; object-fit: cover !important; }'
+      hui-image$ha-camera-stream$ha-web-rtc-player$: 'video { height: 100% !important; width: 100% !important; object-fit: cover !important; }'
+      hui-image$ha-camera-stream$ha-hls-player$: 'video { height: 100% !important; width: 100% !important; object-fit: cover !important; }'
+button_type: name
+sub_button:
+  main: []
+  bottom: []
+bg_color: '#0b0f14'
+bg_opacity: '88'
+bg_blur: '24'
+margin_top_mobile: 0px
+margin_top_desktop: 0px
+name: Someone's at the door
+icon: mdi:doorbell-video

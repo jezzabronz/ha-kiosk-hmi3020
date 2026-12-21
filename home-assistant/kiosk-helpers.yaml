@@ -1,0 +1,37 @@
+# Helpers for the wall panels: display toggles, reload/reboot buttons,
+# the WallPanel command entity and the doorbell flag.
+# Use as a package (homeassistant: packages: in configuration.yaml), or
+# create the same helpers in the UI: Settings > Devices & services > Helpers.
+# Afterwards give both input_boolean.kioskN_display the label kiosk_display.
+
+input_boolean:
+  kiosk1_display:
+    name: Kiosk1 display
+    icon: mdi:tablet-dashboard
+  kiosk2_display:
+    name: Kiosk2 display
+    icon: mdi:tablet-dashboard
+  doorbell_ringing:
+    name: Doorbell ringing
+    icon: mdi:doorbell-video
+
+input_button:
+  kiosk1_reload:
+    name: Kiosk1 reload
+    icon: mdi:refresh
+  kiosk1_reboot:
+    name: Kiosk1 reboot
+    icon: mdi:restart
+  kiosk2_reload:
+    name: Kiosk2 reload
+    icon: mdi:refresh
+  kiosk2_reboot:
+    name: Kiosk2 reboot
+    icon: mdi:restart
+
+input_text:
+  kiosk_wallpanel_command:
+    name: Kiosk WallPanel command
+    icon: mdi:console-line
+    min: 0
+    max: 100

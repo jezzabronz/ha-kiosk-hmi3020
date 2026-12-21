@@ -1,0 +1,898 @@
+# Kiosk Health dashboard. Paste into a new dashboard's raw configuration editor.
+# Sensor names come from the Glances devices (sensor.entry_kiosk1_*,
+# sensor.hallway_kiosk2_*) and the UniFi switch ports; change them to yours.
+
+views:
+- title: Kiosk Health
+  path: health
+  icon: mdi:tablet-dashboard
+  type: panel
+  background: '#0b0f14'
+  cards:
+  - type: custom:button-card
+    show_name: false
+    show_icon: false
+    show_state: false
+    tap_action:
+      action: none
+    triggers_update:
+    - sensor.entry_kiosk1_cpu_usage
+    - sensor.entry_kiosk1_cpu_thermal_1_temperature
+    - sensor.entry_kiosk1_memory_usage
+    - sensor.entry_kiosk1_disk_usage
+    - sensor.entry_kiosk1_composite_temperature
+    - sensor.entry_kiosk1_uptime
+    - sensor.hallway_kiosk2_cpu_usage
+    - sensor.hallway_kiosk2_cpu_thermal_1_temperature
+    - sensor.hallway_kiosk2_memory_usage
+    - sensor.hallway_kiosk2_disk_usage
+    - sensor.hallway_kiosk2_composite_temperature
+    - sensor.hallway_kiosk2_uptime
+    - sensor.usw_24_poe_entry_kiosk_poe_power
+    - sensor.usw_24_poe_hallkiosk_poe_power
+    styles:
+      card:
+      - background: 'radial-gradient(1200px 600px at 15% 0%, #0f2233 0%, #0b0f14 60%)'
+      - border: none
+      - border-radius: '0'
+      - box-shadow: none
+      - padding: 18px 22px 24px
+      - min-height: 100vh
+      grid:
+      - grid-template-areas: '"home home" "main main" "c1 c2" "t t" "cpu mem" "nv wk" "pw pw"'
+      - grid-template-columns: minmax(0,1fr) minmax(0,1fr)
+      - row-gap: 14px
+      - column-gap: 14px
+      - align-content: start
+      - align-items: stretch
+      custom_fields:
+        home:
+        - justify-self: start
+        main:
+        - width: 100%
+        - min-width: '0'
+        t:
+        - width: 100%
+        - min-width: '0'
+        cpu:
+        - width: 100%
+        - min-width: '0'
+        - height: 100%
+        mem:
+        - width: 100%
+        - min-width: '0'
+        - height: 100%
+        nv:
+        - width: 100%
+        - min-width: '0'
+        - height: 100%
+        wk:
+        - width: 100%
+        - min-width: '0'
+        - height: 100%
+        pw:
+        - width: 100%
+        - min-width: '0'
+        c1:
+        - width: 100%
+        - min-width: '0'
+        c2:
+        - width: 100%
+        - min-width: '0'
+    extra_styles: |-
+      .wrap{container-type:inline-size;width:100%}
+      .sv{--pn:rgba(255,255,255,.035);--bd:rgba(255,255,255,.07);--tx:#e8edf3;--mu:#8b95a5;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;color:var(--tx);text-align:left}
+      .ttl{font-size:24px;font-weight:700}.sub{font-size:13px;color:var(--mu);margin-top:2px}
+      .pnl{background:var(--pn);border:1px solid var(--bd);border-radius:18px;padding:16px 18px;box-sizing:border-box;height:100%;min-width:0}
+      .banner{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:18px;border:1px solid var(--bd)}
+      .banner ha-icon{--mdc-icon-size:34px}
+      .banner .t{font-size:20px;font-weight:700}.banner .s{font-size:13px;color:var(--mu);margin-top:2px}
+      .duel{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+      .side{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+      .ring{position:relative;width:118px;height:118px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+      .rv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+      .rv span{font-size:28px;font-weight:800}.rv em{font-style:normal;font-size:11px;color:var(--mu)}
+      .nm{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;margin-bottom:12px}
+      .nm i{width:10px;height:10px;border-radius:50%;display:inline-block}
+      .nm small{font-size:12px;font-weight:500;color:var(--mu);margin-left:auto;white-space:nowrap}
+      .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:center;font-size:14px}
+      .kv span{color:var(--mu)}
+      .cell{display:flex;align-items:center;gap:10px;min-width:0}.cell .bar{flex:1;height:8px;border-radius:4px;background:#1a212b;overflow:hidden}.cell .bar div{height:100%;border-radius:4px;transition:width .6s}
+      .cell b{min-width:48px;text-align:right;font-weight:600}
+      .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+      .chip{display:flex;align-items:center;gap:6px;font-size:12px;color:#c9d3e0;background:#11161e;border:1px solid var(--bd);border-radius:999px;padding:5px 10px;white-space:nowrap}
+      .chip ha-icon{--mdc-icon-size:15px;color:var(--mu)}
+      .off{opacity:.6}.wkload{color:var(--mu);font-size:14px;padding:18px 0}
+      @container (max-width: 760px){.duel{grid-template-columns:1fr}}
+      @media (max-width: 640px){#container{grid-template-areas:"home" "main" "c1" "c2" "t" "cpu" "mem" "nv" "wk" "pw" !important;grid-template-columns:minmax(0,1fr) !important}}
+    custom_fields:
+      home:
+        card:
+          type: custom:button-card
+          show_name: false
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: navigate
+            navigation_path: /lovelace/kiosk
+          custom_fields:
+            p: <div style="display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:15px;font-weight:600;color:#e8edf3;line-height:20px"><ha-icon icon="mdi:home" style="--mdc-icon-size:20px;color:#e8edf3;display:flex"></ha-icon><span>Kiosk</span></div>
+          styles:
+            card:
+            - background: rgba(255,255,255,.06)
+            - border: 1px solid rgba(255,255,255,.10)
+            - border-radius: 999px
+            - box-shadow: none
+            - padding: 10px 20px 10px 14px
+            - width: max-content
+            - height: auto
+            - overflow: visible
+            grid:
+            - grid-template-areas: '"p"'
+            - grid-template-columns: max-content
+            custom_fields:
+              p:
+              - justify-self: start
+              - overflow: visible
+      main: |-
+        [[[
+        const n = id => { const s = states[id]; if (!s) return null; const x = parseFloat(s.state); return isNaN(x) ? null : x; };
+        const up = id => { const b = Date.parse(states[id]?.state); if (isNaN(b)) return '—'; let m = Math.max(0, Math.floor((Date.now() - b) / 60000)); const d = Math.floor(m / 1440); m %= 1440; const h = Math.floor(m / 60); m %= 60; return d ? `${d}d ${h}h` : (h ? `${h}h ${m}m` : `${m}m`); };
+        const mk = (p, name, sub, col, poe) => { const k = {name, sub, col, pw: n(poe), t: n(p + '_cpu_thermal_1_temperature'), nv: n(p + '_composite_temperature'), cpu: n(p + '_cpu_usage'), load: n(p + '_cpu_load'), mem: n(p + '_memory_usage'), memu: n(p + '_memory_use'), memf: n(p + '_memory_free'), disk: n(p + '_disk_usage'), du: n(p + '_disk_used'), ds: n(p + '_disk_size'), rx: n(p + '_eth0_rx'), tx: n(p + '_eth0_tx'), up: up(p + '_uptime')}; k.on = k.cpu != null && k.t != null; return k; };
+        const K = [mk('sensor.entry_kiosk1', 'Entry', 'Kiosk1', '#38bdf8', 'sensor.usw_24_poe_entry_kiosk_poe_power'), mk('sensor.hallway_kiosk2', 'Hallway', 'Kiosk2', '#f472b6', 'sensor.usw_24_poe_hallkiosk_poe_power')];
+        const tc = t => t == null ? '#8b95a5' : (t >= 80 ? '#ff5c5c' : (t >= 70 ? '#ffb300' : '#3ddc97'));
+        const pc = v => v == null ? '#8b95a5' : (v >= 90 ? '#ff5c5c' : (v >= 75 ? '#ffb300' : '#3ddc97'));
+        const f = (v, d) => v == null ? '—' : v.toFixed(d);
+        const issues = [];
+        K.forEach(k => { if (!k.on) { issues.push({lvl: 2, txt: `${k.name} is offline`}); return; } if (k.t >= 80) issues.push({lvl: 2, txt: `${k.name} CPU is hot (${f(k.t, 0)}°C)`}); else if (k.t >= 70) issues.push({lvl: 1, txt: `${k.name} CPU is warm (${f(k.t, 0)}°C)`}); if (k.mem >= 90) issues.push({lvl: 2, txt: `${k.name} memory ${f(k.mem, 0)}%`}); else if (k.mem >= 75) issues.push({lvl: 1, txt: `${k.name} memory ${f(k.mem, 0)}%`}); if (k.disk >= 90) issues.push({lvl: 2, txt: `${k.name} disk ${f(k.disk, 0)}% full`}); if (k.nv >= 70) issues.push({lvl: 1, txt: `${k.name} SSD warm (${f(k.nv, 0)}°C)`}); });
+        const worst = issues.reduce((a, b) => Math.max(a, b.lvl), 0);
+        const bc = worst === 2 ? '#ff5c5c' : (worst === 1 ? '#ffb300' : '#3ddc97');
+        const on = K.filter(k => k.on);
+        const hot = on.length ? on.reduce((a, b) => (b.t > a.t ? b : a)) : null;
+        const busy = on.length ? on.reduce((a, b) => (b.cpu > a.cpu ? b : a)) : null;
+        const bt = worst === 0 ? 'Both kiosks healthy' : (issues.length === 1 ? issues[0].txt : `${issues.length} things need a look`);
+        const bs = worst === 0 ? (hot ? `Warmest CPU: ${hot.name} ${f(hot.t, 0)}°C · busiest: ${busy.name} ${f(busy.cpu, 0)}%` : '') : issues.map(i => i.txt).join(' · ');
+        const ring = k => { const C = 2 * Math.PI * 47, fr = Math.max(0, Math.min(1, ((k.t || 30) - 30) / 55)); return `<div class="ring"><svg viewBox="0 0 118 118"><circle cx="59" cy="59" r="47" stroke="#1a212b" stroke-width="11" fill="none"/><circle cx="59" cy="59" r="47" stroke="${tc(k.t)}" stroke-width="11" fill="none" stroke-linecap="round" stroke-dasharray="${(C * fr).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="rv"><span>${f(k.t, 0)}°</span><em>CPU temp</em></div></div>`; };
+        const bar = (l, v, txt) => `<span>${l}</span><div class="cell"><div class="bar"><div style="width:${Math.max(0, Math.min(100, v || 0)).toFixed(1)}%;background:${pc(v)}"></div></div><b>${txt}</b></div>`;
+        const chip = (ic, txt) => `<span class="chip"><ha-icon icon="${ic}"></ha-icon>${txt}</span>`;
+        const side = k => !k.on ? `<div class="pnl off"><div class="nm"><i style="background:${k.col}"></i>${k.name}<small>${k.sub} · offline</small></div><div class="wkload">No data from Glances</div></div>` : `<div class="pnl"><div class="nm"><i style="background:${k.col}"></i>${k.name}<small>${k.sub} · up ${k.up}</small></div><div class="side">${ring(k)}<div class="kv">${bar('CPU', k.cpu, f(k.cpu, 0) + '%')}${bar('Memory', k.mem, f(k.mem, 0) + '%')}${bar('Disk', k.disk, f(k.disk, 0) + '%')}</div></div><div class="chips">${chip('mdi:ethernet', 'PoE ' + f(k.pw, 1) + ' W')}${chip('mdi:gauge', 'Load ' + f(k.load, 2))}${chip('mdi:harddisk', 'SSD ' + f(k.nv, 0) + '°C')}${chip('mdi:memory', f(k.memu != null ? k.memu / 1024 : null, 1) + ' / ' + f(k.memu != null && k.memf != null ? (k.memu + k.memf) / 1024 : null, 1) + ' GB')}${chip('mdi:swap-vertical', '↓' + f(k.rx, 2) + ' ↑' + f(k.tx, 2) + ' Mbit/s')}</div></div>`;
+        return `<div class="wrap"><div class="sv">
+        <div><div class="ttl">Wall kiosks</div><div class="sub">Entry vs Hallway · live health from Glances</div></div>
+        <div class="banner" style="background:linear-gradient(90deg,${bc}22,rgba(255,255,255,.02))"><ha-icon icon="${worst === 0 ? 'mdi:check-decagram' : 'mdi:alert'}" style="color:${bc}"></ha-icon><div><div class="t">${bt}</div><div class="s">${bs}</div></div></div>
+        <div class="duel">${K.map(side).join('')}</div>
+        </div></div>`;
+        ]]]
+      t:
+        card:
+          type: custom:apexcharts-card
+          card_mod:
+            style: |-
+              ha-card { background: rgba(255,255,255,.035) !important; border: 1px solid rgba(255,255,255,.07) !important; border-radius: 18px !important; box-shadow: none !important; color: #e8edf3; padding: 6px 6px 2px; height: 100%; box-sizing: border-box; }
+              #header__title { font-size: 12px !important; font-weight: 600 !important; letter-spacing: 1.2px; text-transform: uppercase; color: #8b95a5 !important; }
+              #header { padding: 10px 12px 0 !important; }
+          graph_span: 24h
+          header:
+            show: true
+            title: CPU temperature — last 24 hours
+            show_states: false
+          now:
+            show: true
+            color: '#8b95a5'
+          all_series_config:
+            type: area
+            stroke_width: 2
+            curve: smooth
+            group_by:
+              func: avg
+              duration: 5min
+          yaxis:
+          - min: 30
+            max: 90
+            decimals: 0
+            apex_config:
+              title:
+                text: °C
+                style:
+                  color: '#8b95a5'
+              tickAmount: 6
+          apex_config:
+            chart:
+              background: transparent
+              foreColor: '#8b95a5'
+              fontFamily: inherit
+              toolbar:
+                show: false
+              zoom:
+                enabled: false
+              height: 280
+            grid:
+              borderColor: rgba(255,255,255,.06)
+              strokeDashArray: 3
+              padding:
+                left: 6
+                right: 10
+            legend:
+              show: true
+              position: top
+              horizontalAlign: right
+              labels:
+                colors: '#c9d3e0'
+              fontSize: 12px
+              markers:
+                radius: 4
+            dataLabels:
+              enabled: false
+            fill:
+              type: gradient
+              gradient:
+                shadeIntensity: 0
+                opacityFrom: 0.35
+                opacityTo: 0.02
+                stops:
+                - 0
+                - 100
+            annotations:
+              yaxis:
+              - y: 80
+                borderColor: '#ff5c5c'
+                strokeDashArray: 4
+                label:
+                  text: 80°C hot
+                  position: left
+                  textAnchor: start
+                  borderColor: transparent
+                  style:
+                    color: '#ff5c5c'
+                    background: transparent
+            xaxis:
+              axisBorder:
+                show: false
+              axisTicks:
+                show: false
+              labels:
+                format: HH:mm
+            tooltip:
+              theme: dark
+              shared: true
+              x:
+                format: ddd HH:mm
+          series:
+          - entity: sensor.entry_kiosk1_cpu_thermal_1_temperature
+            name: Entry
+            color: '#38bdf8'
+          - entity: sensor.hallway_kiosk2_cpu_thermal_1_temperature
+            name: Hallway
+            color: '#f472b6'
+      cpu:
+        card:
+          type: custom:apexcharts-card
+          card_mod:
+            style: |-
+              ha-card { background: rgba(255,255,255,.035) !important; border: 1px solid rgba(255,255,255,.07) !important; border-radius: 18px !important; box-shadow: none !important; color: #e8edf3; padding: 6px 6px 2px; height: 100%; box-sizing: border-box; }
+              #header__title { font-size: 12px !important; font-weight: 600 !important; letter-spacing: 1.2px; text-transform: uppercase; color: #8b95a5 !important; }
+              #header { padding: 10px 12px 0 !important; }
+          graph_span: 24h
+          header:
+            show: true
+            title: CPU usage
+            show_states: false
+          all_series_config:
+            type: line
+            stroke_width: 2
+            curve: smooth
+            group_by:
+              func: avg
+              duration: 10min
+          yaxis:
+          - min: 0
+            max: 100
+            decimals: 0
+            apex_config:
+              title:
+                text: '%'
+                style:
+                  color: '#8b95a5'
+              tickAmount: 4
+          apex_config:
+            chart:
+              background: transparent
+              foreColor: '#8b95a5'
+              fontFamily: inherit
+              toolbar:
+                show: false
+              zoom:
+                enabled: false
+              height: 230
+            grid:
+              borderColor: rgba(255,255,255,.06)
+              strokeDashArray: 3
+              padding:
+                left: 6
+                right: 10
+            legend:
+              show: true
+              position: top
+              horizontalAlign: right
+              labels:
+                colors: '#c9d3e0'
+              fontSize: 12px
+              markers:
+                radius: 4
+            dataLabels:
+              enabled: false
+            xaxis:
+              axisBorder:
+                show: false
+              axisTicks:
+                show: false
+              labels:
+                format: HH:mm
+            tooltip:
+              theme: dark
+              shared: true
+              x:
+                format: ddd HH:mm
+          series:
+          - entity: sensor.entry_kiosk1_cpu_usage
+            name: Entry
+            color: '#38bdf8'
+          - entity: sensor.hallway_kiosk2_cpu_usage
+            name: Hallway
+            color: '#f472b6'
+      mem:
+        card:
+          type: custom:apexcharts-card
+          card_mod:
+            style: |-
+              ha-card { background: rgba(255,255,255,.035) !important; border: 1px solid rgba(255,255,255,.07) !important; border-radius: 18px !important; box-shadow: none !important; color: #e8edf3; padding: 6px 6px 2px; height: 100%; box-sizing: border-box; }
+              #header__title { font-size: 12px !important; font-weight: 600 !important; letter-spacing: 1.2px; text-transform: uppercase; color: #8b95a5 !important; }
+              #header { padding: 10px 12px 0 !important; }
+          graph_span: 24h
+          header:
+            show: true
+            title: Memory usage
+            show_states: false
+          all_series_config:
+            type: line
+            stroke_width: 2
+            curve: smooth
+            group_by:
+              func: avg
+              duration: 10min
+          yaxis:
+          - min: 0
+            max: 100
+            decimals: 0
+            apex_config:
+              title:
+                text: '%'
+                style:
+                  color: '#8b95a5'
+              tickAmount: 4
+          apex_config:
+            chart:
+              background: transparent
+              foreColor: '#8b95a5'
+              fontFamily: inherit
+              toolbar:
+                show: false
+              zoom:
+                enabled: false
+              height: 230
+            grid:
+              borderColor: rgba(255,255,255,.06)
+              strokeDashArray: 3
+              padding:
+                left: 6
+                right: 10
+            legend:
+              show: true
+              position: top
+              horizontalAlign: right
+              labels:
+                colors: '#c9d3e0'
+              fontSize: 12px
+              markers:
+                radius: 4
+            dataLabels:
+              enabled: false
+            xaxis:
+              axisBorder:
+                show: false
+              axisTicks:
+                show: false
+              labels:
+                format: HH:mm
+            tooltip:
+              theme: dark
+              shared: true
+              x:
+                format: ddd HH:mm
+          series:
+          - entity: sensor.entry_kiosk1_memory_usage
+            name: Entry
+            color: '#38bdf8'
+          - entity: sensor.hallway_kiosk2_memory_usage
+            name: Hallway
+            color: '#f472b6'
+      nv:
+        card:
+          type: custom:apexcharts-card
+          card_mod:
+            style: |-
+              ha-card { background: rgba(255,255,255,.035) !important; border: 1px solid rgba(255,255,255,.07) !important; border-radius: 18px !important; box-shadow: none !important; color: #e8edf3; padding: 6px 6px 2px; height: 100%; box-sizing: border-box; }
+              #header__title { font-size: 12px !important; font-weight: 600 !important; letter-spacing: 1.2px; text-transform: uppercase; color: #8b95a5 !important; }
+              #header { padding: 10px 12px 0 !important; }
+          graph_span: 24h
+          header:
+            show: true
+            title: SSD temperature
+            show_states: false
+          all_series_config:
+            type: line
+            stroke_width: 2
+            curve: smooth
+            group_by:
+              func: avg
+              duration: 10min
+          yaxis:
+          - min: 20
+            max: 80
+            decimals: 0
+            apex_config:
+              title:
+                text: °C
+                style:
+                  color: '#8b95a5'
+              tickAmount: 4
+          apex_config:
+            chart:
+              background: transparent
+              foreColor: '#8b95a5'
+              fontFamily: inherit
+              toolbar:
+                show: false
+              zoom:
+                enabled: false
+              height: 230
+            grid:
+              borderColor: rgba(255,255,255,.06)
+              strokeDashArray: 3
+              padding:
+                left: 6
+                right: 10
+            legend:
+              show: true
+              position: top
+              horizontalAlign: right
+              labels:
+                colors: '#c9d3e0'
+              fontSize: 12px
+              markers:
+                radius: 4
+            dataLabels:
+              enabled: false
+            xaxis:
+              axisBorder:
+                show: false
+              axisTicks:
+                show: false
+              labels:
+                format: HH:mm
+            tooltip:
+              theme: dark
+              shared: true
+              x:
+                format: ddd HH:mm
+          series:
+          - entity: sensor.entry_kiosk1_composite_temperature
+            name: Entry
+            color: '#38bdf8'
+          - entity: sensor.hallway_kiosk2_composite_temperature
+            name: Hallway
+            color: '#f472b6'
+      wk:
+        card:
+          type: custom:apexcharts-card
+          card_mod:
+            style: |-
+              ha-card { background: rgba(255,255,255,.035) !important; border: 1px solid rgba(255,255,255,.07) !important; border-radius: 18px !important; box-shadow: none !important; color: #e8edf3; padding: 6px 6px 2px; height: 100%; box-sizing: border-box; }
+              #header__title { font-size: 12px !important; font-weight: 600 !important; letter-spacing: 1.2px; text-transform: uppercase; color: #8b95a5 !important; }
+              #header { padding: 10px 12px 0 !important; }
+          graph_span: 7d
+          span:
+            end: day
+          header:
+            show: true
+            title: Daily peak CPU temp — 7 days
+            show_states: false
+          all_series_config:
+            type: column
+            statistics:
+              type: max
+              period: day
+              align: middle
+          yaxis:
+          - min: 30
+            max: 90
+            decimals: 0
+            apex_config:
+              title:
+                text: °C
+                style:
+                  color: '#8b95a5'
+              tickAmount: 4
+          apex_config:
+            chart:
+              background: transparent
+              foreColor: '#8b95a5'
+              fontFamily: inherit
+              toolbar:
+                show: false
+              zoom:
+                enabled: false
+              height: 230
+            grid:
+              borderColor: rgba(255,255,255,.06)
+              strokeDashArray: 3
+              padding:
+                left: 6
+                right: 10
+            legend:
+              show: true
+              position: top
+              horizontalAlign: right
+              labels:
+                colors: '#c9d3e0'
+              fontSize: 12px
+              markers:
+                radius: 4
+            dataLabels:
+              enabled: false
+            plotOptions:
+              bar:
+                columnWidth: 70%
+                borderRadius: 3
+            stroke:
+              show: true
+              width: 2
+              colors:
+              - transparent
+            xaxis:
+              axisBorder:
+                show: false
+              axisTicks:
+                show: false
+              labels:
+                format: ddd
+            tooltip:
+              theme: dark
+              shared: true
+              x:
+                format: ddd dd MMM
+          series:
+          - entity: sensor.entry_kiosk1_cpu_thermal_1_temperature
+            name: Entry
+            color: '#38bdf8'
+          - entity: sensor.hallway_kiosk2_cpu_thermal_1_temperature
+            name: Hallway
+            color: '#f472b6'
+      pw:
+        card:
+          type: custom:apexcharts-card
+          card_mod:
+            style: |-
+              ha-card { background: rgba(255,255,255,.035) !important; border: 1px solid rgba(255,255,255,.07) !important; border-radius: 18px !important; box-shadow: none !important; color: #e8edf3; padding: 6px 6px 2px; height: 100%; box-sizing: border-box; }
+              #header__title { font-size: 12px !important; font-weight: 600 !important; letter-spacing: 1.2px; text-transform: uppercase; color: #8b95a5 !important; }
+              #header { padding: 10px 12px 0 !important; }
+          graph_span: 24h
+          header:
+            show: true
+            title: PoE power draw
+            show_states: false
+          all_series_config:
+            type: line
+            stroke_width: 2
+            curve: smooth
+            group_by:
+              func: avg
+              duration: 5min
+          yaxis:
+          - min: 0
+            decimals: 1
+            apex_config:
+              title:
+                text: W
+                style:
+                  color: '#8b95a5'
+              tickAmount: 4
+          apex_config:
+            chart:
+              background: transparent
+              foreColor: '#8b95a5'
+              fontFamily: inherit
+              toolbar:
+                show: false
+              zoom:
+                enabled: false
+              height: 230
+            grid:
+              borderColor: rgba(255,255,255,.06)
+              strokeDashArray: 3
+              padding:
+                left: 6
+                right: 10
+            legend:
+              show: true
+              position: top
+              horizontalAlign: right
+              labels:
+                colors: '#c9d3e0'
+              fontSize: 12px
+              markers:
+                radius: 4
+            dataLabels:
+              enabled: false
+            xaxis:
+              axisBorder:
+                show: false
+              axisTicks:
+                show: false
+              labels:
+                format: HH:mm
+            tooltip:
+              theme: dark
+              shared: true
+              x:
+                format: ddd HH:mm
+          series:
+          - entity: sensor.usw_24_poe_entry_kiosk_poe_power
+            name: Entry
+            color: '#38bdf8'
+          - entity: sensor.usw_24_poe_hallkiosk_poe_power
+            name: Hallway
+            color: '#f472b6'
+      c1:
+        card:
+          type: grid
+          columns: 3
+          square: false
+          cards:
+          - type: custom:button-card
+            name: Reload
+            icon: mdi:refresh
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: input_button.press
+              target:
+                entity_id: input_button.kiosk1_reload
+            hold_action:
+              action: none
+            triggers_update:
+            - sensor.entry_kiosk1_cpu_usage
+            styles:
+              card:
+              - background: rgba(255,255,255,.035)
+              - border: 1px solid rgba(255,255,255,.07)
+              - border-radius: 14px
+              - box-shadow: none
+              - padding: 10px 12px
+              - opacity: '[[[ return (states[''sensor.entry_kiosk1_cpu_usage''] && ![''unavailable'',''unknown''].includes(states[''sensor.entry_kiosk1_cpu_usage''].state)) ? 1 : 0.45 ]]]'
+              - min-height: 52px
+              grid:
+              - grid-template-areas: '"i n"'
+              - grid-template-columns: 22px 1fr
+              - column-gap: 8px
+              icon:
+              - width: 20px
+              - color: '#8b95a5'
+              name:
+              - justify-self: start
+              - font-size: 14px
+              - font-weight: '600'
+              - color: '#e8edf3'
+              - white-space: nowrap
+            extra_styles: '@media (max-width:640px){#container{grid-template-areas:"i" "n" !important;grid-template-columns:1fr !important;row-gap:4px !important}#name{justify-self:center !important;font-size:13px
+              !important}}'
+          - type: custom:button-card
+            name: Reboot
+            icon: mdi:restart
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: input_button.press
+              target:
+                entity_id: input_button.kiosk1_reboot
+              confirmation:
+                text: Restart the Entry kiosk? It is back on the dashboard in about a minute.
+            hold_action:
+              action: none
+            triggers_update:
+            - sensor.entry_kiosk1_cpu_usage
+            styles:
+              card:
+              - background: rgba(255,255,255,.035)
+              - border: 1px solid rgba(255,255,255,.07)
+              - border-radius: 14px
+              - box-shadow: none
+              - padding: 10px 12px
+              - opacity: '[[[ return (states[''sensor.entry_kiosk1_cpu_usage''] && ![''unavailable'',''unknown''].includes(states[''sensor.entry_kiosk1_cpu_usage''].state)) ? 1 : 0.45 ]]]'
+              - min-height: 52px
+              grid:
+              - grid-template-areas: '"i n"'
+              - grid-template-columns: 22px 1fr
+              - column-gap: 8px
+              icon:
+              - width: 20px
+              - color: '#ffb300'
+              name:
+              - justify-self: start
+              - font-size: 14px
+              - font-weight: '600'
+              - color: '#e8edf3'
+              - white-space: nowrap
+            extra_styles: '@media (max-width:640px){#container{grid-template-areas:"i" "n" !important;grid-template-columns:1fr !important;row-gap:4px !important}#name{justify-self:center !important;font-size:13px
+              !important}}'
+          - type: custom:button-card
+            name: Force reboot
+            icon: mdi:power-cycle
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.usw_24_poe_entry_kiosk_power_cycle
+              confirmation:
+                text: 'Cut and restore PoE power to the Entry kiosk? Use this only if it is frozen: it is a hard power-off.'
+            hold_action:
+              action: none
+            triggers_update:
+            - sensor.entry_kiosk1_cpu_usage
+            styles:
+              card:
+              - background: rgba(255,90,90,.08)
+              - border: 1px solid rgba(255,90,90,.35)
+              - border-radius: 14px
+              - box-shadow: none
+              - padding: 10px 12px
+              - opacity: '1'
+              - min-height: 52px
+              grid:
+              - grid-template-areas: '"i n"'
+              - grid-template-columns: 22px 1fr
+              - column-gap: 8px
+              icon:
+              - width: 20px
+              - color: '#ff5c5c'
+              name:
+              - justify-self: start
+              - font-size: 14px
+              - font-weight: '600'
+              - color: '#e8edf3'
+              - white-space: nowrap
+            extra_styles: '@media (max-width:640px){#container{grid-template-areas:"i" "n" !important;grid-template-columns:1fr !important;row-gap:4px !important}#name{justify-self:center !important;font-size:13px
+              !important}}'
+          title: Entry · Kiosk1
+      c2:
+        card:
+          type: grid
+          columns: 3
+          square: false
+          cards:
+          - type: custom:button-card
+            name: Reload
+            icon: mdi:refresh
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: input_button.press
+              target:
+                entity_id: input_button.kiosk2_reload
+            hold_action:
+              action: none
+            triggers_update:
+            - sensor.hallway_kiosk2_cpu_usage
+            styles:
+              card:
+              - background: rgba(255,255,255,.035)
+              - border: 1px solid rgba(255,255,255,.07)
+              - border-radius: 14px
+              - box-shadow: none
+              - padding: 10px 12px
+              - opacity: '[[[ return (states[''sensor.hallway_kiosk2_cpu_usage''] && ![''unavailable'',''unknown''].includes(states[''sensor.hallway_kiosk2_cpu_usage''].state)) ? 1 : 0.45 ]]]'
+              - min-height: 52px
+              grid:
+              - grid-template-areas: '"i n"'
+              - grid-template-columns: 22px 1fr
+              - column-gap: 8px
+              icon:
+              - width: 20px
+              - color: '#8b95a5'
+              name:
+              - justify-self: start
+              - font-size: 14px
+              - font-weight: '600'
+              - color: '#e8edf3'
+              - white-space: nowrap
+            extra_styles: '@media (max-width:640px){#container{grid-template-areas:"i" "n" !important;grid-template-columns:1fr !important;row-gap:4px !important}#name{justify-self:center !important;font-size:13px
+              !important}}'
+          - type: custom:button-card
+            name: Reboot
+            icon: mdi:restart
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: input_button.press
+              target:
+                entity_id: input_button.kiosk2_reboot
+              confirmation:
+                text: Restart the Hallway kiosk? It is back on the dashboard in about a minute.
+            hold_action:
+              action: none
+            triggers_update:
+            - sensor.hallway_kiosk2_cpu_usage
+            styles:
+              card:
+              - background: rgba(255,255,255,.035)
+              - border: 1px solid rgba(255,255,255,.07)
+              - border-radius: 14px
+              - box-shadow: none
+              - padding: 10px 12px
+              - opacity: '[[[ return (states[''sensor.hallway_kiosk2_cpu_usage''] && ![''unavailable'',''unknown''].includes(states[''sensor.hallway_kiosk2_cpu_usage''].state)) ? 1 : 0.45 ]]]'
+              - min-height: 52px
+              grid:
+              - grid-template-areas: '"i n"'
+              - grid-template-columns: 22px 1fr
+              - column-gap: 8px
+              icon:
+              - width: 20px
+              - color: '#ffb300'
+              name:
+              - justify-self: start
+              - font-size: 14px
+              - font-weight: '600'
+              - color: '#e8edf3'
+              - white-space: nowrap
+            extra_styles: '@media (max-width:640px){#container{grid-template-areas:"i" "n" !important;grid-template-columns:1fr !important;row-gap:4px !important}#name{justify-self:center !important;font-size:13px
+              !important}}'
+          - type: custom:button-card
+            name: Force reboot
+            icon: mdi:power-cycle
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.usw_24_poe_hallkiosk_power_cycle
+              confirmation:
+                text: 'Cut and restore PoE power to the Hallway kiosk? Use this only if it is frozen: it is a hard power-off.'
+            hold_action:
+              action: none
+            triggers_update:
+            - sensor.hallway_kiosk2_cpu_usage
+            styles:
+              card:
+              - background: rgba(255,90,90,.08)
+              - border: 1px solid rgba(255,90,90,.35)
+              - border-radius: 14px
+              - box-shadow: none
+              - padding: 10px 12px
+              - opacity: '1'
+              - min-height: 52px
+              grid:
+              - grid-template-areas: '"i n"'
+              - grid-template-columns: 22px 1fr
+              - column-gap: 8px
+              icon:
+              - width: 20px
+              - color: '#ff5c5c'
+              name:
+              - justify-self: start
+              - font-size: 14px
+              - font-weight: '600'
+              - color: '#e8edf3'
+              - white-space: nowrap
+            extra_styles: '@media (max-width:640px){#container{grid-template-areas:"i" "n" !important;grid-template-columns:1fr !important;row-gap:4px !important}#name{justify-self:center !important;font-size:13px
+              !important}}'
+          title: Hallway · Kiosk2

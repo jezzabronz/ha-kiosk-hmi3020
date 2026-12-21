@@ -1,0 +1,44 @@
+# Doorbell: wake every panel, close the WallPanel screensaver and open the
+# camera pop-up. Paste into a new automation (Edit in YAML).
+# Change event.doorbell_doorbell to your doorbell's event entity.
+
+id: '1796018474595'
+alias: 'Doorbell: wake kiosks and show camera'
+description: 'When the doorbell is pressed: wake every kiosk panel screen (Kiosk display label), send WallPanel a stop command so its screensaver closes, and hold input_boolean.doorbell_ringing on for 2
+  minutes. The kiosk doorbell pop-up triggers on doorbell_ringing because the doorbell sensor pulses on for under a millisecond, too short for the kiosk browser to see. The WallPanel command entity is one-way,
+  so the screensaver keeps its own idle timer.'
+triggers:
+- trigger: event.received
+  target:
+    entity_id: event.doorbell_doorbell
+  options:
+    event_type:
+    - ring
+conditions: []
+actions:
+- alias: Reset so a repeat press re-opens the pop-up
+  action: input_boolean.turn_off
+  target:
+    entity_id: input_boolean.doorbell_ringing
+- alias: Wake every kiosk panel screen (backlight)
+  action: input_boolean.turn_on
+  target:
+    label_id: kiosk_display
+- alias: Close the WallPanel screensaver on the kiosks
+  action: input_text.set_value
+  target:
+    entity_id: input_text.kiosk_wallpanel_command
+  data:
+    value: stop|{{ now().timestamp() }}
+- delay:
+    seconds: 1
+- alias: Signal the kiosks to show the doorbell pop-up
+  action: input_boolean.turn_on
+  target:
+    entity_id: input_boolean.doorbell_ringing
+- delay:
+    minutes: 2
+- action: input_boolean.turn_off
+  target:
+    entity_id: input_boolean.doorbell_ringing
+mode: restart
