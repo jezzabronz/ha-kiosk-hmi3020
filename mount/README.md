@@ -6,7 +6,7 @@ Two 3D-printed parts mount the ED-HMI3020-101C **in portrait** (long side vertic
 
 **Portrait only:** the unit mount's feet fix to the top and bottom of the panel's rear housing, and the bracket's two keyholes sit one above the other. There is no landscape position.
 
-**3D walkthrough:** download [`viewer.html`](viewer.html) and open it in a browser for an animated, step-by-step 3D model of both parts with a simplified panel. You can turn the model, see through the wall, or cut a section. It needs internet access to load three.js.
+**3D walkthrough:** [open the interactive viewer](https://jezzabronz.github.io/ha-kiosk-hmi3020/mount/viewer.html) for an animated, step-by-step 3D model of both parts with a simplified panel. You can turn the model, see through the wall, or cut a section. It's [`viewer.html`](viewer.html) in this folder, which also works if you download it and open it in a browser.
 
 ## Files
 
