@@ -1,0 +1,69 @@
+# Top of the panels' dashboard raw config (Edit dashboard > Raw configuration editor).
+# WallPanel stays off for everyone except browsers that open the dashboard
+# with ?wp_enabled=true, which is how the panels' HA_URL opens it.
+
+wallpanel:
+  enabled: false
+  hide_toolbar: true
+  hide_sidebar: true
+  fullscreen: false
+  idle_time: 60
+  fade_in_time: 1
+  black_screen_after_time: 0
+  keep_screen_on_time: 0
+  info_move_pattern: corners
+  info_move_interval: 0
+  info_move_fade_duration: 0
+  views:
+  - title: Screensaver
+  style:
+    wallpanel-screensaver-info-container:
+      padding: '0'
+    wallpanel-screensaver-info-box:
+      width: 100vw
+      max-width: none
+      height: 100vh
+      max-height: none
+      border-radius: '0'
+      overflow: hidden
+      --wp-card-width: 100vw
+      --wp-card-margin: '0'
+    wallpanel-screensaver-info-box-content:
+      width: 100%
+      max-width: none
+      padding: '0'
+  show_images: false
+  command_entity: input_text.kiosk_wallpanel_command
+kiosk_mode:
+  user_settings:
+  - users:
+    - kiosk
+    hide_header: true
+
+# Add this view to the same dashboard. WallPanel's views: [{title: Screensaver}]
+# shows it full screen as the screensaver.
+#
+# title: Screensaver
+# path: screensaver
+# icon: mdi:weather-night
+# type: panel
+# cards:
+# - type: custom:screensaver-card
+#   weather: weather.home
+#   sun: sun.sun
+#   moon_phase: sensor.moon_phase
+#   hours: 24
+#   fullscreen: true
+#   show_forecast: false
+#   show_sun_moon: false
+#   split_thirds: false
+#   show_high_low: false
+#   show_energy: true
+#   energy:
+#     solar: sensor.sigen_plant_pv_power
+#     house: sensor.sigen_plant_total_load_power
+#     battery_soc: sensor.sigen_plant_battery_state_of_charge
+#   night_text: 0.6
+#   text_shadow: 1
+#   pixel_shift_x: 4
+#   pixel_shift_y: 12
