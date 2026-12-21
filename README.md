@@ -10,6 +10,10 @@ I run two of these at home, one by the front entry and one in the hallway. They'
 
 On the left, the [screensaver](home-assistant/README.md#5-the-screensaver-card): a clock over a sky that follows the real sun, moon and weather outside, here on a rainy evening. On the right, the dashboard it gives way to when someone touches the screen. The dashboard is my own and isn't part of this repo; yours can be anything Home Assistant can show.
 
+![Render of the panel on its 3D-printed mount: fitted flush, and pulled apart](docs/images/render-panel-on-mount.jpg)
+
+Each panel sits flush in the wall on a 3D-printed mount: a bracket screwed to a stud inside a small opening, and a mount on the back of the panel that hangs on it by two screw heads in keyhole slots. Left, as it looks fitted; right, pulled apart. The [mount guide](mount/README.md) has the STL files and fitting steps, and the [3D walkthrough](https://jezzabronz.github.io/ha-kiosk-hmi3020/mount/viewer.html) lets you turn it around.
+
 ## How it fits together
 
 The panel runs Raspberry Pi OS Lite with Chromium in kiosk mode, pointed at a Home Assistant dashboard. Alongside the browser, a small service (`ha-touch`) handles the things a browser can't: a click on every touch, dimming the backlight when nobody's using the screen, and a websocket connection to Home Assistant so automations can wake a panel, reload its page or restart it. Nothing in Home Assistant has to connect *in* to the panel for that; the panel connects out and listens.
