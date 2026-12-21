@@ -23,7 +23,12 @@ Build one image on a Linux PC, flash it to every panel, power them on, and each 
 | `install-kiosk.sh` | Installs and configures everything on a panel running Raspberry Pi OS Lite. Safe to run again. |
 | `build-kiosk-image.sh` | Turns a stock Raspberry Pi OS Lite image into a bootstrap image that runs `install-kiosk.sh` on first boot. |
 | `kiosk-site.conf.example` | Your dashboard address and kiosk network. Copy to `kiosk-site.conf` (git-ignored) and edit. |
+| [`home-assistant/`](home-assistant/) | Home Assistant and UniFi network setup: kiosk network, automatic sign-in, helpers, doorbell pop-up, screensaver card, Kiosk Health dashboard. |
 | [`mount/`](mount/) | 3D-printed flush wall mount (portrait): STL files, fitting guide, renders and a 3D viewer. |
+
+## Home Assistant setup
+
+The panels work best on a small network of their own (a /29 on UniFi is plenty). Home Assistant then trusts that network and signs every panel in as a non-admin `kiosk` user by itself, so a freshly flashed panel comes up on the dashboard with no keyboard. [home-assistant/README.md](home-assistant/README.md) covers the network, the sign-in, the helpers the panels follow, WallPanel and the screensaver, the doorbell pop-up and a Kiosk Health dashboard.
 
 ## Wall mounting
 
@@ -53,7 +58,7 @@ Flash the resulting `kiosk-bootstrap-YYYYMMDD.img` to each panel's drive with Ra
 
 1. The drive expands and the panel restarts (about a minute).
 2. The kiosk installs itself (15–20 minutes), then restarts.
-3. The panel claims its name and address and shows Home Assistant. Sign in once with a USB keyboard.
+3. The panel claims its name and address and shows Home Assistant, already signed in if Home Assistant trusts the kiosk network ([Home Assistant setup](#home-assistant-setup)). Otherwise sign in once with a USB keyboard.
 
 If it doesn't finish, read `install-kiosk.log` on the drive's boot partition.
 
