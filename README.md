@@ -4,7 +4,11 @@ Scripts, Home Assistant config and a 3D-printed wall mount for turning EDATEC's 
 
 I run two of these at home, one by the front entry and one in the hallway. They're mounted in portrait, flush with the plasterboard, powered over PoE, and each one shows the Home Assistant dashboard full screen. I build one image on a Linux PC and flash it to every panel's drive; on first boot a panel installs everything itself, gives itself a name and address, and comes up on the dashboard without a keyboard ever being plugged in.
 
-![Panel mounted flush in portrait](mount/images/01-finished.png)
+| The screensaver | The dashboard |
+|---|---|
+| ![One of my panels showing the screensaver](docs/images/panel-screensaver.jpg) | ![One of my panels showing my dashboard](docs/images/panel-dashboard.jpg) |
+
+On the left, the [screensaver](home-assistant/README.md#5-the-screensaver-card): a clock over a sky that follows the real sun, moon and weather outside, here on a rainy evening. On the right, the dashboard it gives way to when someone touches the screen. The dashboard is my own and isn't part of this repo; yours can be anything Home Assistant can show.
 
 ## How it fits together
 
@@ -38,7 +42,7 @@ Only the dashboard itself is essential; everything else can be left out.
 | Display toggle in Home Assistant (wake or dim a panel from automations) | A long-lived token for the `kiosk` user; an `input_boolean` per panel | Off until a token is set |
 | Reload and reboot buttons in Home Assistant | The same token; two `input_button`s per panel | |
 | Screensaver | [WallPanel](https://github.com/j-a-n/lovelace-wallpanel) (HACS) | Panels switch it on with `?wp_enabled=true` in their address, so other browsers are unaffected |
-| Living-sky clock and weather on the screensaver | WallPanel, [`screensaver-card.js`](home-assistant/screensaver-card.js), a weather entity | Solar/house/battery line needs power sensors; leave `energy` out if you have none |
+| [Living-sky clock and weather](home-assistant/README.md#5-the-screensaver-card) on the screensaver | WallPanel, [`screensaver-card.js`](home-assistant/screensaver-card.js), a weather entity, Home Assistant's location | Solar/house/battery line needs power sensors; leave `energy` out if you have none |
 | Header hidden for the panels | Kiosk Mode (HACS) | |
 | Doorbell pop-up with live camera | A doorbell that exposes an `event` entity (mine is UniFi Protect), a camera entity, Bubble Card, card-mod | |
 | Kiosk Health dashboard | Glances on the panel (installed by default) and Home Assistant's Glances integration; button-card, apexcharts-card | PoE power figures need a switch integration that reports per-port power (mine is UniFi Network) |

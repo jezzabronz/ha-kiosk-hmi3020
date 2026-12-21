@@ -10,7 +10,7 @@ The config uses placeholders: `<KIOSK_USER_ID>` for the `kiosk` user's id, `weat
 |---|---|
 | [`kiosk-helpers.yaml`](kiosk-helpers.yaml) | Display toggles, reload/reboot buttons, WallPanel command entity, doorbell flag |
 | [`dashboard-wallpanel.yaml`](dashboard-wallpanel.yaml) | WallPanel and Kiosk Mode settings for the dashboard, and the screensaver view |
-| [`screensaver-card.js`](screensaver-card.js) | Custom card: living-sky clock, weather and energy for the screensaver |
+| [`screensaver-card.js`](screensaver-card.js) | Custom card: living-sky clock, weather and energy for the screensaver ([section 5](#5-the-screensaver-card)) |
 | [`doorbell-automation.yaml`](doorbell-automation.yaml) | Wakes the panels and opens the camera pop-up when the doorbell rings |
 | [`doorbell-popup.yaml`](doorbell-popup.yaml) | Bubble Card camera pop-up, shown to the `kiosk` user only |
 | [`kiosk-health-dashboard.yaml`](kiosk-health-dashboard.yaml) | Kiosk Health dashboard |
@@ -79,7 +79,7 @@ WallPanel is set to `enabled: false` there, so it stays out of the way for every
 
 Kiosk Mode hides the header for the `kiosk` user only, so the dashboard looks normal from anywhere else.
 
-The screensaver itself is [`screensaver-card.js`](screensaver-card.js), a custom card made for these panels. It draws a sky that follows the real sun position and the current weather (clouds, rain, snow, fog, stars, moon phase), with a clock, the current conditions and an optional line of live solar, house load and battery. Add it as a dashboard resource of type JavaScript module (I keep it at `/config/www/screensaver-card.js`, loaded as `/local/screensaver-card.js`). The options are listed at the top of the file. Two worth knowing about: `pixel_shift_x`/`pixel_shift_y` nudge everything a few pixels once a day at 03:00 to avoid burn-in, and `night_text` dims the text after dark. Leave out the `energy:` block if you don't have power sensors.
+What WallPanel shows is the `screensaver` view, which holds the custom screensaver card described in the next section.
 
 Other frontend resources I use, with the versions in use when this was written:
 
@@ -95,7 +95,62 @@ Other frontend resources I use, with the versions in use when this was written:
 
 My own panel views aren't included. They're large and specific to my house, and you'll want your own anyway.
 
-## 5. Doorbell pop-up
+## 5. The screensaver card
+
+**Depends on:** WallPanel (which decides when to show it), a weather entity, and Home Assistant's location (it works out the sun and moon from your latitude and longitude). Power sensors are optional.
+
+![The screensaver on one of my panels](../docs/images/panel-screensaver.jpg)
+
+[`screensaver-card.js`](screensaver-card.js) is a custom card made for these panels. Instead of a slideshow it shows a living sky behind a big clock, and the sky is meant to look like the one outside.
+
+**The sky follows the real sun.** The card works out where the sun is for your location every minute, without needing the internet, and colours the sky to match: deep blue at night, violet and orange around dawn and dusk, clear blue through the day. While the sun is up it sits in the sky with a soft glow, and in clear weather slowly turning rays.
+
+**The weather is drawn in, not just named.** The current condition from your weather entity sets how much cloud drifts across and how grey the sky goes, and the clouds move faster when it's windy. Rain falls in two layers of depth, snow and hail drift down, fog rolls across the bottom of the screen, and in a thunderstorm lightning forks across the sky every so often with a flash.
+
+**At night there are stars and the real moon.** Stars fade in as the sky darkens, and the moon is drawn where it actually is, at its actual phase, lit from the correct side for the southern or northern hemisphere. Cloud cover hides both.
+
+**In front of the sky:** the time with seconds, the date, and the current weather: an animated icon, temperature, condition, humidity, wind and pressure. Along the bottom is an optional energy line with solar generation (hidden when the panels aren't producing), house load and battery charge. Watts and kilowatts are both handled.
+
+**It's made to be left on a wall.** After dark the text dims (`night_text`), so the panel isn't a bright rectangle in a dark hallway. Once a day at 03:00 everything shifts a few pixels to a new position (`pixel_shift_x`, `pixel_shift_y`), cycling through nine positions, to avoid burn-in. Rain and snow are drawn at about 30 frames a second, which is plenty for weather and easy on the Pi. If the browser asks for reduced motion, the clouds and glow stop moving.
+
+The card can also show an hourly forecast graph and a sun-and-moon chart with sunrise, sunset and moon phase. I turn both off on my panels (`show_forecast: false`, `show_sun_moon: false`), which leaves the clock and weather centred on their own. Each of those `show_` options also accepts an `input_boolean`, so an automation can switch them live.
+
+What it looks like through a day (rendered from the card at the panel's 800×1280; times are a December day in the southern hemisphere):
+
+| Clear morning | Rain | Sunset |
+|---|---|---|
+| ![](images/screensaver-clear-morning.jpg) | ![](images/screensaver-rain.jpg) | ![](images/screensaver-sunset.jpg) |
+| **Clear night** | **Thunderstorm** | **Snow** |
+| ![](images/screensaver-clear-night.jpg) | ![](images/screensaver-thunderstorm.jpg) | ![](images/screensaver-snow.jpg) |
+
+### Setting it up
+
+Add the file as a dashboard resource of type JavaScript module. I keep it at `/config/www/screensaver-card.js` and load it as `/local/screensaver-card.js`. Then put the card in the `screensaver` view ([`dashboard-wallpanel.yaml`](dashboard-wallpanel.yaml) has it). This is my configuration:
+
+```yaml
+type: custom:screensaver-card
+weather: weather.home
+sun: sun.sun
+moon_phase: sensor.moon_phase   # optional: phase name in the sun-and-moon chart
+fullscreen: true
+show_forecast: false
+show_sun_moon: false
+split_thirds: false
+show_high_low: false
+show_energy: true
+energy:                          # leave out if you have no power sensors
+  solar: sensor.sigen_plant_pv_power
+  house: sensor.sigen_plant_total_load_power
+  battery_soc: sensor.sigen_plant_battery_state_of_charge
+night_text: 0.6
+text_shadow: 1
+pixel_shift_x: 4
+pixel_shift_y: 12
+```
+
+All the options are described at the top of the file. For trying it out there are `preview_time` (for example `"21:00"`, to see the sunset at lunchtime), `preview_weather` (for example `snowy`) and `preview_pv`; take them out again afterwards.
+
+## 6. Doorbell pop-up
 
 **Depends on:** a doorbell that shows up in Home Assistant as an `event` entity with a ring event, and a camera entity (mine is a UniFi Protect doorbell, but any doorbell integration that fires an event will do); Bubble Card and card-mod; WallPanel, if you want the screensaver to get out of the way.
 
