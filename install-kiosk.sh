@@ -285,8 +285,9 @@ POINTER_PARK="799,1279"
 # Seconds without a touch before the backlight dims
 DIM_TIMEOUT="30"
 
-# Brightness in use and when idle, in percent. Idle 0 = backlight off;
-# set both to 100 to never dim.
+# Brightness in use and when idle, in percent. Idle 0 = the lowest level
+# (the ED-HMI3020-101C's backlight never switches fully off); set both to
+# 100 to never dim.
 BRIGHTNESS_FULL_PCT="100"
 BRIGHTNESS_DIM_PCT="0"
 

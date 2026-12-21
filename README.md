@@ -20,7 +20,7 @@ On the Home Assistant side, the screensaver, the hidden header and sidebar, the 
 
 ## What you need
 
-- **ED-HMI3020-101C panels.** For PoE you need a variant with EDATEC's PoE module (order codes ending in `-P`); otherwise the panel runs from 5 V over USB-C.
+- **ED-HMI3020-101C panels.** Mine are the 4 GB version with EDATEC's PoE module, [ED-HMI3020-101C-04001-P](https://nz.element14.com/edatec/ed-hmi3020-101c-04001-p/panel-pc-10-1-tft-lcd-4gb-rpi/dp/4627193), bought from element14. For PoE you need one of the variants with the PoE module (order codes ending in `-P`); the others run from 5 V over USB-C. Before you buy, read about the [backlight](#known-issue-the-backlight-never-turns-fully-off).
 - **A Linux PC** to build the image (it uses `losetup` and `mount`), and the stock **Raspberry Pi OS Lite 64-bit (Bookworm)** image, which is what EDATEC supports.
 - **Home Assistant**, any install type, reachable from the panels by its LAN address.
 - **A wired network with internet access** for each panel's first boot: it downloads packages and EDATEC's drivers.
@@ -35,7 +35,7 @@ Only the dashboard itself is essential; everything else can be left out.
 |---|---|---|
 | Full-screen dashboard in Chromium, no cursor or scrollbars, restarts itself if the browser dies | Home Assistant | Core |
 | Click on every touch (built-in speaker, or the buzzer on GPIO 6) | Nothing extra | `TOUCH_SOUND=none` turns it off |
-| Backlight dims after 30 s idle, wakes on touch | Nothing extra | Times and levels in `/etc/ha-kiosk.conf` |
+| Backlight dims to its lowest level after 30 s idle, wakes on touch | Nothing extra | It can't switch fully off on this panel; see the [known issue](#known-issue-the-backlight-never-turns-fully-off). Times and levels in `/etc/ha-kiosk.conf`. |
 | Pointer parking, so Home Assistant's hover highlight doesn't stick where you last tapped | Nothing extra | |
 | Panel names itself `Kiosk1`, `Kiosk2`… and claims a fixed address on first boot | A subnet with a few addresses outside the DHCP pool, and nothing else claiming them; NetworkManager (Bookworm's default) | `--no-identity` to skip |
 | Automatic sign-in as the `kiosk` user | A subnet used only by the panels, and Home Assistant's `trusted_networks` login | Without it, sign in once per panel with a USB keyboard |
@@ -144,6 +144,17 @@ sudo journalctl -u ha-touch.service -f       # touch, sound, dimming, Home Assis
 sudo journalctl -u ha-kiosk-identity -b      # first-boot name and address claim
 cat /home/hakiosk/ha-kiosk/kiosk.log         # the browser session
 ```
+
+## Known issue: the backlight never turns fully off
+
+On my panels the backlight stays powered all the time. Setting the brightness to 0 takes it to its lowest level, but it never switches off, so the screen can't go completely black. I've reported it to the vendor as a defect. Until there's a fix, this panel isn't a good fit anywhere it needs to go fully dark, such as a bedroom.
+
+What this project does about it is to make the dim state look as dark as it can, with two parts working together:
+
+- **The dimming.** After the idle time (30 seconds by default, `DIM_TIMEOUT` in `/etc/ha-kiosk.conf`), `ha-touch` turns the backlight down to its minimum (`BRIGHTNESS_DIM_PCT`), and a touch or the display toggle in Home Assistant brings it straight back up.
+- **The screensaver.** Shortly after (60 seconds idle by default), WallPanel replaces the dashboard with the screensaver, and at night the screensaver goes dark by itself: the sky turns deep blue with stars, and the clock and weather fade to `night_text`. A dark picture on a backlight at its minimum is about as close to off as this panel gets, and when it's dark it's fine.
+
+If a fix comes, nothing here needs to change: a brightness of 0 is already what the panels ask for when idle.
 
 ## Security notes
 
