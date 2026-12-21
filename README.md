@@ -23,6 +23,13 @@ Build one image on a Linux PC, flash it to every panel, power them on, and each 
 | `install-kiosk.sh` | Installs and configures everything on a panel running Raspberry Pi OS Lite. Safe to run again. |
 | `build-kiosk-image.sh` | Turns a stock Raspberry Pi OS Lite image into a bootstrap image that runs `install-kiosk.sh` on first boot. |
 | `kiosk-site.conf.example` | Your dashboard address and kiosk network. Copy to `kiosk-site.conf` (git-ignored) and edit. |
+| [`mount/`](mount/) | 3D-printed flush wall mount (portrait): STL files, fitting guide, renders and a 3D viewer. |
+
+## Wall mounting
+
+The panel can be mounted flush against a plasterboard wall, in portrait, with two 3D-printed parts: a bracket screwed to a stud and a mount on the back of the panel. It hangs on keyhole slots, so it lifts off for servicing. See [mount/README.md](mount/README.md).
+
+![Flush wall mount](mount/images/01-finished.png)
 
 ## Quick start: build an image for all panels
 
