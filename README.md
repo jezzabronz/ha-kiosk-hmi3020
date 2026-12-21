@@ -27,7 +27,7 @@ Build one image on a Linux PC, flash it to every panel, power them on, and each 
 
 ## Wall mounting
 
-The panel can be mounted flush against a plasterboard wall, in portrait, with two 3D-printed parts: a bracket screwed to a stud and a mount on the back of the panel. It hangs on keyhole slots, so it lifts off for servicing. See [mount/README.md](mount/README.md).
+The panel can be mounted flush against a plasterboard wall, in portrait, with two 3D-printed parts: a bracket screwed to a stud and a mount on the back of the panel. It hangs on keyhole slots, so it lifts off for servicing. See [mount/README.md](mount/README.md), or step through it in the [interactive 3D viewer](https://jezzabronz.github.io/ha-kiosk-hmi3020/mount/viewer.html).
 
 ![Flush wall mount](mount/images/01-finished.png)
 
